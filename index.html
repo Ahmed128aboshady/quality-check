@@ -2336,9 +2336,7 @@
     previewEl.classList.add('visible');
     
     try {
-      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=name,size,mimeType`, {
-        headers: { Authorization: `Bearer ${driveAccessToken}` }
-      });
+      const res = await fetch(`/proxy?action=metadata&fileId=${fileId}&token=${driveAccessToken}`);
       
       if (!res.ok) {
         throw new Error('لم نتمكن من الوصول للملف. تأكد من إعدادات مشاركة الملف.');
@@ -2389,13 +2387,8 @@
       document.getElementById('uploadProgressBar').style.width = pct + '%';
       document.getElementById('uploadPercent').textContent = `نقل من Drive إلى Gemini: ${pct}%`;
       
-      // 1. Fetch chunk from Drive
-      const driveRes = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
-        headers: {
-          Authorization: `Bearer ${driveAccessToken}`,
-          Range: `bytes=${offset}-${end}`
-        }
-      });
+      // 1. Fetch chunk from Drive via local proxy
+      const driveRes = await fetch(`/proxy?action=media&fileId=${fileId}&token=${driveAccessToken}&range=${offset}-${end}`);
       if (!driveRes.ok) throw new Error('فشل تحميل جزء من Google Drive. تأكد من صلاحية الملف.');
       const chunkBlob = await driveRes.blob();
       
