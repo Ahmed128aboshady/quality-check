@@ -7,6 +7,7 @@
   <meta name="description" content="نظام متكامل لتقييم جودة السيشنز اللايف للمدربين - تواصل، تفاعل، مشاركة الأطفال، جودة البيئة" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;600;700;900&family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <style>
     :root {
       --bg-primary: #0a0e1a;
@@ -902,6 +903,86 @@
       gap: 8px;
     }
     .section-title::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ===== UPLOAD TABS ===== */
+    .upload-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+    .upload-tab {
+      flex: 1;
+      padding: 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: rgba(255,255,255,0.02);
+      color: var(--text-secondary);
+      font-family: 'Cairo', sans-serif;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+    }
+    .upload-tab:hover { border-color: var(--border-light); color: var(--text-primary); }
+    .upload-tab.active {
+      border-color: rgba(139,92,246,0.5);
+      background: rgba(139,92,246,0.1);
+      color: #a78bfa;
+    }
+    .upload-panel { display: none; }
+    .upload-panel.active { display: block; }
+
+    /* Drive section */
+    .drive-connect-btn {
+      width: 100%;
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(66,133,244,0.4);
+      background: rgba(66,133,244,0.08);
+      color: #4285f4;
+      font-family: 'Cairo', sans-serif;
+      font-size: 15px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+    .drive-connect-btn:hover { background: rgba(66,133,244,0.15); transform: translateY(-1px); }
+    .drive-connect-btn.connected { border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.08); color: #10b981; }
+    .drive-url-input {
+      width: 100%;
+      background: rgba(255,255,255,0.04);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+      color: var(--text-primary);
+      font-family: 'Cairo', sans-serif;
+      font-size: 13px;
+      outline: none;
+      transition: border-color 0.3s;
+      margin-bottom: 12px;
+      direction: ltr;
+    }
+    .drive-url-input:focus { border-color: #4285f4; }
+    .drive-file-preview {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      background: rgba(66,133,244,0.06);
+      border: 1px solid rgba(66,133,244,0.25);
+      border-radius: 12px;
+      margin-bottom: 12px;
+    }
+    .drive-file-preview.visible { display: flex; }
   </style>
 </head>
 <body>
@@ -937,12 +1018,24 @@
   <div class="settings-overlay" onclick="toggleSettings()"></div>
   <div class="settings-box">
     <button class="settings-close" onclick="toggleSettings()">✕</button>
-    <div class="settings-title">⚙️ إعدادات Gemini AI</div>
-    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;">أدخل Gemini API Key عشان تفعّل تحليل الفيديو بالذكاء الاصطناعي</p>
-    <a href="https://aistudio.google.com/app/apikey" target="_blank" style="font-size:12px;color:#8b5cf6;">🔗 احصل على API Key من Google AI Studio</a>
-    <input type="password" class="api-key-input" id="geminiApiKey" placeholder="AIza..." />
-    <button class="api-save-btn" onclick="saveApiKey()">💾 حفظ API Key</button>
+    <div class="settings-title">⚙️ إعدادات AI</div>
+
+    <!-- Gemini API Key -->
+    <p style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;">🤖 Gemini API Key</p>
+    <a href="https://aistudio.google.com/app/apikey" target="_blank" style="font-size:12px;color:#8b5cf6;">🔗 احصل عليه من Google AI Studio</a>
+    <input type="password" class="api-key-input" id="geminiApiKey" placeholder="AQ... أو AIza..." />
+    <button class="api-save-btn" onclick="saveApiKey()">💾 حفظ Gemini Key</button>
     <div class="api-status" id="apiStatus"></div>
+
+    <!-- Google Drive OAuth Client ID -->
+    <div style="margin-top:20px;padding-top:16px;border-top:1px solid var(--border);">
+      <p style="font-size:13px;color:var(--text-secondary);margin-bottom:4px;">🗂️ Google Drive — OAuth Client ID</p>
+      <p style="font-size:11px;color:var(--text-muted);margin-bottom:8px;">مطلوب مرة واحدة فقط للتكامل مع Drive</p>
+      <a href="https://console.cloud.google.com/apis/credentials" target="_blank" style="font-size:12px;color:#4285f4;">🔗 أنشئ OAuth Client ID من Google Cloud</a>
+      <input type="text" class="api-key-input" id="driveClientId" placeholder="*.apps.googleusercontent.com" style="margin-top:8px;" />
+      <button class="api-save-btn" onclick="saveDriveClientId()" style="background:linear-gradient(135deg,#4285f4,#34a853);">💾 حفظ Drive Client ID</button>
+      <div class="api-status" id="driveStatus"></div>
+    </div>
   </div>
 </div>
 
@@ -962,22 +1055,66 @@
         <div class="ai-video-title">تحليل السيشن بـ <span>الذكاء الاصطناعي</span></div>
       </div>
     </div>
-    <p class="ai-video-desc">ارفع تسجيل الفيديو للسيشن وخلّي Gemini يحلله تلقائياً — هيملأ كل التقييمات والملاحظات بدلاً منك في ثواني! 🚀</p>
+    <p class="ai-video-desc">اختار الفيديو من جهازك أو مباشرة من Google Drive — Gemini هيحلله ويملأ التقييم تلقائياً! 🚀</p>
 
-    <div class="video-drop-zone" id="videoDropZone" onclick="document.getElementById('videoFileInput').click()">
-      <input type="file" id="videoFileInput" accept="video/*" onchange="handleVideoSelect(event)" />
-      <div class="drop-icon" id="dropIcon">🎥</div>
-      <div class="drop-title" id="dropTitle">اسحب الفيديو هنا أو اضغط للاختيار</div>
-      <div class="drop-subtitle" id="dropSubtitle">MP4, MOV, AVI, WEBM – حتى 500MB</div>
+    <!-- Upload Source Tabs -->
+    <div class="upload-tabs">
+      <button class="upload-tab active" id="tabLocal" onclick="switchTab('local')">📁 رفع من الجهاز</button>
+      <button class="upload-tab" id="tabDrive" onclick="switchTab('drive')">🗂️ من Google Drive</button>
     </div>
 
-    <div class="file-info" id="fileInfo">
-      <div class="file-icon">📹</div>
-      <div class="file-details">
-        <div class="file-name" id="fileName">—</div>
-        <div class="file-size" id="fileSize">—</div>
+    <!-- LOCAL FILE PANEL -->
+    <div class="upload-panel active" id="panelLocal">
+      <div class="video-drop-zone" id="videoDropZone" onclick="document.getElementById('videoFileInput').click()">
+        <input type="file" id="videoFileInput" accept="video/*" onchange="handleVideoSelect(event)" />
+        <div class="drop-icon" id="dropIcon">🎥</div>
+        <div class="drop-title" id="dropTitle">اسحب الفيديو هنا أو اضغط للاختيار</div>
+        <div class="drop-subtitle" id="dropSubtitle">MP4, MOV, AVI, WEBM – حتى 2GB</div>
       </div>
-      <button onclick="clearVideo()" style="margin-right:auto;padding:6px 12px;border-radius:8px;border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.1);color:#ef4444;cursor:pointer;font-size:12px;font-family:'Cairo',sans-serif;">✕ حذف</button>
+      <div class="file-info" id="fileInfo">
+        <div class="file-icon">📹</div>
+        <div class="file-details">
+          <div class="file-name" id="fileName">—</div>
+          <div class="file-size" id="fileSize">—</div>
+        </div>
+        <button onclick="clearVideo()" style="margin-right:auto;padding:6px 12px;border-radius:8px;border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.1);color:#ef4444;cursor:pointer;font-size:12px;font-family:'Cairo',sans-serif;">✕ حذف</button>
+      </div>
+    </div>
+
+    <!-- GOOGLE DRIVE PANEL -->
+    <div class="upload-panel" id="panelDrive">
+      <!-- Connect button -->
+      <button class="drive-connect-btn" id="driveConnectBtn" onclick="connectGoogleDrive()">
+        <svg width="20" height="20" viewBox="0 0 87.3 78" xmlns="http://www.w3.org/2000/svg"><path d="m6.6 66.85 3.85 6.65c.8 1.4 1.95 2.5 3.3 3.3l13.75-23.8h-27.5c0 1.55.4 3.1 1.2 4.5z" fill="#0066da"/><path d="m43.65 25-13.75-23.8c-1.35.8-2.5 1.9-3.3 3.3l-25.4 44a9.06 9.06 0 0 0 -1.2 4.5h27.5z" fill="#00ac47"/><path d="m73.55 76.8c1.35-.8 2.5-1.9 3.3-3.3l1.6-2.75 7.65-13.25c.8-1.4 1.2-2.95 1.2-4.5h-27.502l5.852 11.5z" fill="#ea4335"/><path d="m43.65 25 13.75-23.8c-1.35-.8-2.9-1.2-4.5-1.2h-18.5c-1.6 0-3.15.45-4.5 1.2z" fill="#00832d"/><path d="m59.8 53h-32.3l-13.75 23.8c1.35.8 2.9 1.2 4.5 1.2h50.8c1.6 0 3.15-.45 4.5-1.2z" fill="#2684fc"/><path d="m73.4 26.5-12.7-22c-.8-1.4-1.95-2.5-3.3-3.3l-13.75 23.8 16.15 27h27.45c0-1.55-.4-3.1-1.2-4.5z" fill="#ffba00"/></svg>
+        تسجيل الدخول بـ Google Drive
+      </button>
+
+      <!-- Drive account info (shown after login) -->
+      <div id="driveAccountInfo" style="display:none;padding:12px;background:rgba(16,185,129,0.07);border:1px solid rgba(16,185,129,0.25);border-radius:12px;margin-bottom:14px;font-size:13px;">
+        <span id="driveUserName" style="font-weight:700;color:#10b981;"></span>
+        <button onclick="disconnectDrive()" style="float:left;padding:3px 10px;border-radius:6px;border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.08);color:#ef4444;cursor:pointer;font-size:11px;font-family:'Cairo',sans-serif;">قطع الاتصال</button>
+      </div>
+
+      <!-- Drive URL input -->
+      <div id="driveInputArea" style="display:none;">
+        <p style="font-size:12px;color:var(--text-secondary);margin-bottom:8px;">الصق رابط الفيديو من Google Drive:</p>
+        <input type="text" class="drive-url-input" id="driveUrlInput" placeholder="https://drive.google.com/file/d/..." oninput="parseDriveUrl()" />
+        <div class="drive-file-preview" id="driveFilePreview">
+          <span style="font-size:24px;">📹</span>
+          <div>
+            <div id="driveFileName" style="font-size:13px;font-weight:700;">—</div>
+            <div id="driveFileDetail" style="font-size:11px;color:var(--text-secondary);">—</div>
+          </div>
+          <button onclick="clearDriveFile()" style="margin-right:auto;padding:5px 10px;border-radius:8px;border:1px solid rgba(239,68,68,0.3);background:rgba(239,68,68,0.08);color:#ef4444;cursor:pointer;font-size:11px;font-family:'Cairo',sans-serif;">✕</button>
+        </div>
+        <p style="font-size:11px;color:var(--text-muted);margin-top:4px;">⚠️ تأكد إن إعداد المشاركة "أي شخص لديه الرابط" أو شارك الملف مع حسابك المتصل</p>
+      </div>
+
+      <!-- Not connected message -->
+      <div id="driveNotConnected" style="text-align:center;padding:20px;color:var(--text-muted);font-size:13px;">
+        <div style="font-size:32px;margin-bottom:8px;">🗂️</div>
+        <div>سجّل الدخول بـ Google عشان تقدر تحدد فيديو من Drive</div>
+      </div>
     </div>
 
     <button class="btn-analyze" id="analyzeBtn" onclick="analyzeVideoWithAI()" disabled>
@@ -1975,6 +2112,15 @@
       document.getElementById('geminiApiKey').value = savedKey;
       checkApiKeyAndUpdate();
     }
+    // Load saved Drive client ID
+    const savedClientId = localStorage.getItem('google_drive_client_id');
+    if (savedClientId) {
+      document.getElementById('driveClientId').value = savedClientId;
+      checkDriveClientIdAndUpdate();
+    }
+    // Check Drive token
+    checkDriveToken();
+
     // Drag and drop
     const dropZone = document.getElementById('videoDropZone');
     dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
@@ -2019,6 +2165,273 @@
     }
   }
 
+  // ===== GOOGLE DRIVE INTEGRATION =====
+  let currentUploadSource = 'local';
+  let driveAccessToken = null;
+  let selectedDriveFile = null;
+  let tokenClient = null;
+
+  function saveDriveClientId() {
+    const clientId = document.getElementById('driveClientId').value.trim();
+    const status = document.getElementById('driveStatus');
+    if (!clientId || !clientId.endsWith('.apps.googleusercontent.com')) {
+      status.textContent = '❌ Client ID غير صحيح. يجب أن ينتهي بـ apps.googleusercontent.com';
+      status.className = 'api-status error';
+      return;
+    }
+    localStorage.setItem('google_drive_client_id', clientId);
+    status.textContent = '✅ تم حفظ Client ID بنجاح!';
+    status.className = 'api-status saved';
+    checkDriveClientIdAndUpdate();
+    updateAnalyzeBtn();
+    setTimeout(() => toggleSettings(), 1500);
+  }
+
+  function checkDriveClientIdAndUpdate() {
+    const clientId = localStorage.getItem('google_drive_client_id');
+    const input = document.getElementById('driveClientId');
+    if (clientId && input) {
+      input.value = clientId;
+    }
+  }
+
+  function switchTab(source) {
+    currentUploadSource = source;
+    if (source === 'local') {
+      document.getElementById('tabLocal').classList.add('active');
+      document.getElementById('tabDrive').classList.remove('active');
+      document.getElementById('panelLocal').classList.add('active');
+      document.getElementById('panelDrive').classList.remove('active');
+    } else {
+      document.getElementById('tabLocal').classList.remove('active');
+      document.getElementById('tabDrive').classList.add('active');
+      document.getElementById('panelLocal').classList.remove('active');
+      document.getElementById('panelDrive').classList.add('active');
+    }
+    updateAnalyzeBtn();
+  }
+
+  function connectGoogleDrive() {
+    const clientId = localStorage.getItem('google_drive_client_id');
+    if (!clientId) {
+      alert('⚠️ الرجاء إدخال Google Drive Client ID في الإعدادات (أعلى اليمين ⚙️) أولاً.');
+      toggleSettings();
+      return;
+    }
+
+    try {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: clientId,
+        scope: 'https://www.googleapis.com/auth/drive.readonly',
+        callback: async (response) => {
+          if (response.error) {
+            alert('❌ فشل تسجيل الدخول: ' + response.error);
+            return;
+          }
+          driveAccessToken = response.access_token;
+          const expiryTime = Date.now() + (response.expires_in * 1000);
+          localStorage.setItem('drive_access_token', driveAccessToken);
+          localStorage.setItem('drive_token_expiry', expiryTime);
+          
+          await fetchDriveUserInfo();
+          updateAnalyzeBtn();
+        }
+      });
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    } catch (e) {
+      alert('❌ خطأ أثناء تهيئة Google Drive: ' + e.message);
+      console.error(e);
+    }
+  }
+
+  function checkDriveToken() {
+    const token = localStorage.getItem('drive_access_token');
+    const expiry = localStorage.getItem('drive_token_expiry');
+    if (token && expiry && Date.now() < parseInt(expiry)) {
+      driveAccessToken = token;
+      fetchDriveUserInfo();
+    } else {
+      disconnectDrive();
+    }
+  }
+
+  async function fetchDriveUserInfo() {
+    if (!driveAccessToken) return;
+    try {
+      const res = await fetch('https://www.googleapis.com/drive/v3/about?fields=user', {
+        headers: { Authorization: `Bearer ${driveAccessToken}` }
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const displayName = data.user?.displayName || 'حساب متصل';
+        
+        document.getElementById('driveUserName').textContent = `👤 متصل بصفتك: ${displayName}`;
+        document.getElementById('driveAccountInfo').style.display = 'block';
+        document.getElementById('driveInputArea').style.display = 'block';
+        document.getElementById('driveNotConnected').style.display = 'none';
+        document.getElementById('driveConnectBtn').style.display = 'none';
+      } else {
+        disconnectDrive();
+      }
+    } catch (e) {
+      console.error('Error fetching Drive info:', e);
+      disconnectDrive();
+    }
+  }
+
+  function disconnectDrive() {
+    driveAccessToken = null;
+    selectedDriveFile = null;
+    localStorage.removeItem('drive_access_token');
+    localStorage.removeItem('drive_token_expiry');
+    
+    document.getElementById('driveAccountInfo').style.display = 'none';
+    document.getElementById('driveInputArea').style.display = 'none';
+    document.getElementById('driveNotConnected').style.display = 'block';
+    document.getElementById('driveConnectBtn').style.display = 'inline-flex';
+    document.getElementById('driveUrlInput').value = '';
+    clearDriveFile();
+    updateAnalyzeBtn();
+  }
+
+  function parseDriveUrl() {
+    const urlVal = document.getElementById('driveUrlInput').value.trim();
+    if (!urlVal) {
+      clearDriveFile();
+      return;
+    }
+    
+    let fileId = '';
+    const reg1 = /\/file\/d\/([a-zA-Z0-9_-]+)/;
+    const reg2 = /[?&]id=([a-zA-Z0-9_-]+)/;
+    
+    const match1 = urlVal.match(reg1);
+    const match2 = urlVal.match(reg2);
+    
+    if (match1) fileId = match1[1];
+    else if (match2) fileId = match2[1];
+    else if (urlVal.length > 20 && !urlVal.includes('/')) fileId = urlVal;
+    
+    if (!fileId) {
+      document.getElementById('driveFileName').textContent = '❌ رابط غير صحيح';
+      document.getElementById('driveFileDetail').textContent = 'تأكد من أن الرابط لملف Google Drive';
+      document.getElementById('driveFilePreview').classList.add('visible');
+      selectedDriveFile = null;
+      updateAnalyzeBtn();
+      return;
+    }
+    
+    fetchDriveFileMetadata(fileId);
+  }
+
+  async function fetchDriveFileMetadata(fileId) {
+    if (!driveAccessToken) return;
+    
+    const nameEl = document.getElementById('driveFileName');
+    const detailEl = document.getElementById('driveFileDetail');
+    const previewEl = document.getElementById('driveFilePreview');
+    
+    nameEl.textContent = '⏳ جاري جلب تفاصيل الملف...';
+    detailEl.textContent = '';
+    previewEl.classList.add('visible');
+    
+    try {
+      const res = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?fields=name,size,mimeType`, {
+        headers: { Authorization: `Bearer ${driveAccessToken}` }
+      });
+      
+      if (!res.ok) {
+        throw new Error('لم نتمكن من الوصول للملف. تأكد من إعدادات مشاركة الملف.');
+      }
+      
+      const meta = await res.json();
+      const sizeMB = meta.size ? (parseInt(meta.size) / 1024 / 1024).toFixed(1) + ' MB' : 'حجم غير معروف';
+      
+      selectedDriveFile = {
+        id: fileId,
+        name: meta.name,
+        size: meta.size ? parseInt(meta.size) : 0,
+        mimeType: meta.mimeType || 'video/mp4'
+      };
+      
+      nameEl.textContent = meta.name;
+      detailEl.textContent = `${sizeMB} · ${meta.mimeType}`;
+      
+      updateAnalyzeBtn();
+    } catch (e) {
+      nameEl.textContent = '❌ خطأ في الوصول للملف';
+      detailEl.textContent = e.message;
+      selectedDriveFile = null;
+      updateAnalyzeBtn();
+    }
+  }
+
+  function clearDriveFile() {
+    selectedDriveFile = null;
+    document.getElementById('driveUrlInput').value = '';
+    document.getElementById('driveFilePreview').classList.remove('visible');
+    updateAnalyzeBtn();
+  }
+
+  async function uploadDriveWithProgress(uploadUrl, driveFile, mimeType) {
+    const fileId = driveFile.id;
+    const fileSize = driveFile.size;
+    const chunkSize = 16 * 1024 * 1024; // 16MB chunks
+    let offset = 0;
+    let finalResponseText = '';
+    
+    while (offset < fileSize) {
+      const end = Math.min(offset + chunkSize - 1, fileSize - 1);
+      const length = end - offset + 1;
+      const isLast = (end === fileSize - 1);
+      
+      const pct = Math.round((offset / fileSize) * 100);
+      document.getElementById('uploadProgressBar').style.width = pct + '%';
+      document.getElementById('uploadPercent').textContent = `نقل من Drive إلى Gemini: ${pct}%`;
+      
+      // 1. Fetch chunk from Drive
+      const driveRes = await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`, {
+        headers: {
+          Authorization: `Bearer ${driveAccessToken}`,
+          Range: `bytes=${offset}-${end}`
+        }
+      });
+      if (!driveRes.ok) throw new Error('فشل تحميل جزء من Google Drive. تأكد من صلاحية الملف.');
+      const chunkBlob = await driveRes.blob();
+      
+      // 2. Upload chunk to Gemini
+      const command = isLast ? 'upload, finalize' : 'upload';
+      const geminiRes = await fetch(uploadUrl, {
+        method: 'POST',
+        headers: {
+          'X-Goog-Upload-Command': command,
+          'X-Goog-Upload-Offset': offset.toString(),
+          'Content-Type': mimeType
+        },
+        body: chunkBlob
+      });
+      if (!geminiRes.ok) throw new Error('فشل إرسال البيانات لـ Gemini AI.');
+      
+      if (isLast) {
+        finalResponseText = await geminiRes.text();
+      }
+      
+      offset += length;
+    }
+    
+    document.getElementById('uploadProgressBar').style.width = '100%';
+    document.getElementById('uploadPercent').textContent = '100%';
+    
+    try {
+      const res = JSON.parse(finalResponseText);
+      const uri = res.file?.uri;
+      if (!uri) throw new Error('لم يتم استلام URI للملف');
+      return uri;
+    } catch (e) {
+      throw new Error('خطأ في تحليل استجابة الرفع النهائية: ' + e.message);
+    }
+  }
+
   // ===== VIDEO FILE HANDLING =====
   function handleVideoSelect(event) {
     const file = event.target.files[0];
@@ -2055,16 +2468,27 @@
   function updateAnalyzeBtn() {
     const apiKey = localStorage.getItem('gemini_api_key');
     const btn = document.getElementById('analyzeBtn');
-    btn.disabled = !(selectedVideoFile && apiKey);
-    if (!apiKey) btn.textContent = '⚙️ أدخل Gemini API Key أولاً';
-    else if (!selectedVideoFile) btn.textContent = '🎥 اختر فيديو أولاً';
-    else btn.textContent = '🤖 تحليل الفيديو بـ Gemini AI';
+    
+    if (currentUploadSource === 'local') {
+      btn.disabled = !(selectedVideoFile && apiKey);
+      if (!apiKey) btn.textContent = '⚙️ أدخل Gemini API Key أولاً';
+      else if (!selectedVideoFile) btn.textContent = '🎥 اختر فيديو أولاً';
+      else btn.textContent = '🤖 تحليل الفيديو بـ Gemini AI';
+    } else {
+      btn.disabled = !(selectedDriveFile && apiKey && driveAccessToken);
+      if (!apiKey) btn.textContent = '⚙️ أدخل Gemini API Key أولاً';
+      else if (!driveAccessToken) btn.textContent = '🗂️ سجل الدخول بـ Drive أولاً';
+      else if (!selectedDriveFile) btn.textContent = '🔗 الصق رابط فيديو من Drive';
+      else btn.textContent = '🤖 تحليل فيديو Drive بـ Gemini AI';
+    }
   }
 
   // ===== AI ANALYSIS =====
   async function analyzeVideoWithAI() {
     const apiKey = localStorage.getItem('gemini_api_key');
-    if (!apiKey || !selectedVideoFile) return;
+    if (!apiKey) return;
+    if (currentUploadSource === 'local' && !selectedVideoFile) return;
+    if (currentUploadSource === 'drive' && (!selectedDriveFile || !driveAccessToken)) return;
 
     const overlay = document.getElementById('aiLoadingOverlay');
     overlay.classList.add('active');
@@ -2121,7 +2545,18 @@
       // ===== STEP 1: Upload via File API (supports large files) =====
       activateStep(0);
       document.getElementById('uploadProgressWrap').style.display = 'block';
-      const mimeType = selectedVideoFile.type || 'video/mp4';
+      
+      let mimeType, fileSize, fileName, fileUri;
+      
+      if (currentUploadSource === 'local') {
+        mimeType = selectedVideoFile.type || 'video/mp4';
+        fileSize = selectedVideoFile.size;
+        fileName = selectedVideoFile.name;
+      } else {
+        mimeType = selectedDriveFile.mimeType;
+        fileSize = selectedDriveFile.size;
+        fileName = selectedDriveFile.name;
+      }
 
       // Start resumable upload
       const startRes = await fetch(
@@ -2131,24 +2566,27 @@
           headers: {
             'X-Goog-Upload-Protocol': 'resumable',
             'X-Goog-Upload-Command': 'start',
-            'X-Goog-Upload-Header-Content-Length': selectedVideoFile.size,
+            'X-Goog-Upload-Header-Content-Length': fileSize,
             'X-Goog-Upload-Header-Content-Type': mimeType,
             'Content-Type': 'application/json'
           },
-          body: JSON.stringify({ file: { display_name: selectedVideoFile.name } })
+          body: JSON.stringify({ file: { display_name: fileName } })
         }
       );
 
       if (!startRes.ok) {
         const e = await startRes.json();
-        throw new Error('فشل بدء الرفع: ' + (e.error?.message || startRes.status));
+        throw new Error('فشل بدء الرفع لـ Gemini: ' + (e.error?.message || startRes.status));
       }
 
       const uploadUrl = startRes.headers.get('X-Goog-Upload-URL');
       if (!uploadUrl) throw new Error('لم يتم استلام رابط الرفع من Gemini');
 
-      // Upload file with progress tracking
-      const fileUri = await uploadWithProgress(uploadUrl, selectedVideoFile, mimeType);
+      if (currentUploadSource === 'local') {
+        fileUri = await uploadWithProgress(uploadUrl, selectedVideoFile, mimeType);
+      } else {
+        fileUri = await uploadDriveWithProgress(uploadUrl, selectedDriveFile, mimeType);
+      }
 
       document.getElementById('uploadProgressWrap').style.display = 'none';
 
