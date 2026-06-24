@@ -984,6 +984,17 @@
       🤖 تحليل الفيديو بـ Gemini AI
     </button>
 
+    <!-- Upload Progress Bar -->
+    <div id="uploadProgressWrap" style="display:none;margin-top:14px;">
+      <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-secondary);margin-bottom:6px;">
+        <span>📤 جاري رفع الفيديو...</span>
+        <span id="uploadPercent">0%</span>
+      </div>
+      <div style="height:8px;background:var(--border);border-radius:4px;overflow:hidden;">
+        <div id="uploadProgressBar" style="height:100%;width:0%;background:linear-gradient(90deg,#8b5cf6,#3b82f6);border-radius:4px;transition:width 0.3s ease;"></div>
+      </div>
+    </div>
+
     <div class="ai-features-grid">
       <div class="ai-feature-item"><span>🎯</span> تقييم تلقائي للدرجات</div>
       <div class="ai-feature-item"><span>👥</span> تحليل مشاركة الأطفال</div>
@@ -2057,11 +2068,9 @@
 
     const overlay = document.getElementById('aiLoadingOverlay');
     overlay.classList.add('active');
-    const steps = ['step1','step2','step3','step4','step5','step6'];
-    let currentStep = 0;
 
     function activateStep(i) {
-      steps.forEach((s, idx) => {
+      ['step1','step2','step3','step4','step5','step6'].forEach((s, idx) => {
         const el = document.getElementById(s);
         if (idx < i) el.className = 'ai-step done';
         else if (idx === i) el.className = 'ai-step active';
@@ -2069,22 +2078,7 @@
       });
     }
 
-    try {
-      activateStep(0);
-      // Step 1: Convert video to base64
-      const base64 = await fileToBase64(selectedVideoFile);
-      const mimeType = selectedVideoFile.type || 'video/mp4';
-
-      activateStep(1);
-      await delay(600);
-      activateStep(2);
-      await delay(500);
-      activateStep(3);
-      await delay(400);
-      activateStep(4);
-
-      // Step 2: Call Gemini API with video
-      const prompt = `أنت Quality Manager خبير في تقييم السيشنز التعليمية اللايف للأطفال.
+    const prompt = `أنت Quality Manager خبير في تقييم السيشنز التعليمية اللايف للأطفال.
 شاهد هذا الفيديو للسيشن التعليمي وقيّمه بدقة.
 
 أعطني الإجابة فقط بصيغة JSON بالشكل التالي (بدون أي نص قبله أو بعده):
@@ -2123,15 +2117,61 @@
 المشاكل المتاحة: internet, echo, freeze, bg-noise, distraction, materials-broken
 الدرجات من 1 إلى 10. كن دقيقاً وموضوعياً بناءً على ما رأيته فعلاً في الفيديو.`;
 
+    try {
+      // ===== STEP 1: Upload via File API (supports large files) =====
+      activateStep(0);
+      document.getElementById('uploadProgressWrap').style.display = 'block';
+      const mimeType = selectedVideoFile.type || 'video/mp4';
+
+      // Start resumable upload
+      const startRes = await fetch(
+        `https://generativelanguage.googleapis.com/upload/v1beta/files?uploadType=resumable&key=${apiKey}`,
+        {
+          method: 'POST',
+          headers: {
+            'X-Goog-Upload-Protocol': 'resumable',
+            'X-Goog-Upload-Command': 'start',
+            'X-Goog-Upload-Header-Content-Length': selectedVideoFile.size,
+            'X-Goog-Upload-Header-Content-Type': mimeType,
+            'Content-Type': 'application/json'
+          },
+          body: JSON.stringify({ file: { display_name: selectedVideoFile.name } })
+        }
+      );
+
+      if (!startRes.ok) {
+        const e = await startRes.json();
+        throw new Error('فشل بدء الرفع: ' + (e.error?.message || startRes.status));
+      }
+
+      const uploadUrl = startRes.headers.get('X-Goog-Upload-URL');
+      if (!uploadUrl) throw new Error('لم يتم استلام رابط الرفع من Gemini');
+
+      // Upload file with progress tracking
+      const fileUri = await uploadWithProgress(uploadUrl, selectedVideoFile, mimeType);
+
+      document.getElementById('uploadProgressWrap').style.display = 'none';
+
+      // ===== STEP 2: Wait for file processing =====
+      activateStep(1);
+      await waitForFileReady(fileUri, apiKey);
+
+      activateStep(2);
+      await delay(400);
+      activateStep(3);
+      await delay(400);
+      activateStep(4);
+
+      // ===== STEP 3: Analyze with Gemini =====
       const response = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
         {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             contents: [{
               parts: [
-                { inline_data: { mime_type: mimeType, data: base64 } },
+                { file_data: { mime_type: mimeType, file_uri: fileUri } },
                 { text: prompt }
               ]
             }],
@@ -2149,21 +2189,68 @@
       const data = await response.json();
       const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
 
-      // Extract JSON
       const jsonMatch = rawText.match(/\{[\s\S]*\}/);
-      if (!jsonMatch) throw new Error('لم يتمكن Gemini من إنتاج تقييم صحيح');
+      if (!jsonMatch) throw new Error('لم يتمكن Gemini من إنتاج تقييم. حاول مرة أخرى.');
       const result = JSON.parse(jsonMatch[0]);
 
       await delay(600);
       overlay.classList.remove('active');
-
-      // Fill form with AI results
       fillFormWithAI(result);
 
     } catch (err) {
       overlay.classList.remove('active');
-      alert('❌ خطأ: ' + err.message + '\n\nتأكد من صحة API Key وحجم الفيديو.');
+      document.getElementById('uploadProgressWrap').style.display = 'none';
+      alert('❌ خطأ: ' + err.message);
       console.error(err);
+    }
+  }
+
+  // Upload file with XHR for progress tracking, returns fileUri
+  function uploadWithProgress(uploadUrl, file, mimeType) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', uploadUrl);
+      xhr.setRequestHeader('X-Goog-Upload-Command', 'upload, finalize');
+      xhr.setRequestHeader('X-Goog-Upload-Offset', '0');
+      xhr.setRequestHeader('Content-Type', mimeType);
+
+      xhr.upload.onprogress = (e) => {
+        if (e.lengthComputable) {
+          const pct = Math.round((e.loaded / e.total) * 100);
+          document.getElementById('uploadProgressBar').style.width = pct + '%';
+          document.getElementById('uploadPercent').textContent = pct + '%';
+        }
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const res = JSON.parse(xhr.responseText);
+            const uri = res.file?.uri;
+            if (!uri) reject(new Error('لم يتم استلام URI للملف'));
+            else resolve(uri);
+          } catch (e) { reject(new Error('خطأ في تحليل استجابة الرفع')); }
+        } else {
+          reject(new Error('فشل رفع الفيديو: ' + xhr.status + ' ' + xhr.responseText));
+        }
+      };
+      xhr.onerror = () => reject(new Error('خطأ في الاتصال أثناء رفع الفيديو'));
+      xhr.send(file);
+    });
+  }
+
+  // Poll file status until ACTIVE
+  async function waitForFileReady(fileUri, apiKey) {
+    const fileName = fileUri.split('/').pop();
+    for (let i = 0; i < 30; i++) {
+      await delay(3000);
+      const res = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/files/${fileName}?key=${apiKey}`
+      );
+      if (!res.ok) break;
+      const data = await res.json();
+      if (data.state === 'ACTIVE') return;
+      if (data.state === 'FAILED') throw new Error('فشل معالجة الفيديو على خوادم Gemini');
     }
   }
 
